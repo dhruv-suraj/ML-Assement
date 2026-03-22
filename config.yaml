@@ -1,0 +1,197 @@
+# Configuration file for Expert Fraud Detection ML Assessment
+# All previously hardcoded values are now configurable here
+
+# Random seed for reproducibility
+random_seed: 42
+
+# Environment Configuration
+environment:
+  dataset_size: 1000
+  fraud_rate: 0.3
+
+  # Observation space bounds
+  observation_bounds:
+    skill_addition_velocity: [0.0, 20.0]
+    buzzword_density_delta: [-0.5, 2.0]
+    retroactive_edits_count: [0.0, 15.0]
+    specificity_score: [0.0, 1.0]
+    anti_pattern_presence: [0.0, 1.0]
+    semantic_alignment_score: [0.0, 1.0]
+    github_activity_score: [0.0, 1.0]
+    stackoverflow_contributions: [0.0, 1.0]
+    content_originality_ratio: [0.0, 1.0]
+    days_since_profile_update: [0.0, 500.0]
+    response_time_variance: [0.0, 100.0]
+    skill_claim_duration: [0.0, 2000.0]
+
+  # Reward values
+  rewards:
+    correct_flag: 10.0          # Correctly flagged fraud
+    false_flag: -15.0            # Rejected qualified candidate (very costly)
+    correct_pass: 5.0            # Correctly passed genuine
+    false_pass: -8.0             # Hired fraud
+    probe_found_fraud: 2.0       # Probe identified fraud
+    probe_confirmed_genuine: 1.0 # Probe confirmed genuine
+    probe_cost: -1.0             # Cost of conducting probe
+
+  # Probe simulation ranges
+  probe:
+    fraud_ranges:
+      live_coding: [0.1, 0.4]
+      reference_check: [0.0, 0.3]
+      technical_depth: [0.1, 0.4]
+    genuine_ranges:
+      live_coding: [0.6, 0.95]
+      reference_check: [0.7, 1.0]
+      technical_depth: [0.65, 0.95]
+
+# Data Generator Configuration
+data_generator:
+  # Fraud type distribution (must sum to 1.0)
+  fraud_distribution:
+    llm_assisted: 0.4
+    profile_fabrication: 0.35
+    hybrid: 0.25
+
+  # Genuine candidate feature ranges
+  genuine:
+    skill_velocity: [0.5, 2.0]
+    buzzword_delta: [-0.1, 0.2]
+    retroactive_edits_probs: [0.7, 0.2, 0.05, 0.05]  # Probabilities for [0, 0, 0, 1]
+    specificity: [0.7, 0.95]
+    anti_patterns: [0.6, 0.9]
+    semantic_alignment: [0.75, 0.95]
+    github_activity: [0.4, 0.9]
+    stackoverflow: [0.3, 0.85]
+    content_originality: [0.6, 0.95]
+    days_since_update: [30, 365]
+    response_variance: [15, 60]
+    skill_duration: [180, 1800]
+
+  # LLM-assisted fraud feature ranges
+  llm_assisted:
+    skill_velocity: [1.0, 4.0]
+    buzzword_delta: [0.3, 0.7]
+    retroactive_edits_probs: [0.5, 0.4, 0.1]  # Probabilities for [0, 1, 2]
+    specificity: [0.2, 0.5]
+    anti_patterns: [0.0, 0.3]
+    semantic_alignment: [0.4, 0.7]
+    github_activity: [0.1, 0.5]
+    stackoverflow: [0.1, 0.4]
+    content_originality: [0.3, 0.6]
+    days_since_update: [1, 60]
+    response_variance: [2, 10]
+    skill_duration: [90, 540]
+
+  # Profile fabrication fraud feature ranges
+  profile_fabrication:
+    skill_velocity: [5.0, 15.0]
+    buzzword_delta: [0.6, 1.2]
+    retroactive_edits: [3, 12]
+    specificity: [0.4, 0.7]
+    anti_patterns: [0.0, 0.2]
+    semantic_alignment: [0.5, 0.75]
+    github_activity: [0.0, 0.2]
+    stackoverflow: [0.0, 0.15]
+    content_originality: [0.1, 0.4]
+    days_since_update: [1, 30]
+    response_variance: [8, 25]
+    skill_duration: [15, 120]
+
+  # Hybrid fraud feature ranges
+  hybrid:
+    skill_velocity: [6.0, 12.0]
+    buzzword_delta: [0.5, 0.9]
+    retroactive_edits: [4, 10]
+    specificity: [0.15, 0.4]
+    anti_patterns: [0.0, 0.15]
+    semantic_alignment: [0.35, 0.65]
+    github_activity: [0.0, 0.15]
+    stackoverflow: [0.0, 0.1]
+    content_originality: [0.05, 0.3]
+    days_since_update: [1, 45]
+    response_variance: [3, 12]
+    skill_duration: [20, 100]
+
+# DQN Agent Configuration
+agent:
+  # Network architecture
+  network:
+    hidden_dims: [128, 128, 64]
+    value_stream_hidden: 64
+    advantage_stream_hidden: 64
+    dropout_rate: 0.2
+
+  # Learning parameters
+  learning:
+    learning_rate: 0.0005  # 5e-4
+    gamma: 0.99
+    weight_decay: 0.00001  # 1e-5
+
+  # Exploration parameters
+  exploration:
+    epsilon_start: 1.0
+    epsilon_end: 0.01
+    epsilon_decay: 0.997
+
+  # Experience replay
+  replay_buffer:
+    capacity: 20000
+    batch_size: 128
+    alpha: 0.6  # Prioritization exponent
+    beta: 0.4   # Importance sampling correction
+    beta_increment: 0.0001
+    priority_epsilon: 0.00001  # 1e-5
+
+  # Training parameters
+  training:
+    target_update_freq: 5
+    gradient_clip_norm: 10.0
+    gradient_steps_per_env_step: 2
+
+  # Learning rate scheduler
+  lr_scheduler:
+    mode: 'min'
+    factor: 0.5
+    patience: 100
+    verbose: false
+
+# Training Configuration
+training:
+  num_episodes: 3000
+  eval_interval: 50
+  warmup_episodes: 200
+  eval_episodes: 300
+
+  # Curriculum learning
+  curriculum:
+    warmup_fraud_rate: 0.2
+    target_fraud_rate: 0.3
+    rampup_episodes: 500
+
+  # Evaluation environment
+  eval_env:
+    dataset_size: 600
+    seed_offset: 1000
+
+  # Model saving
+  model:
+    save_dir: 'models'
+    save_filename: 'improved_dqn_agent.pt'
+
+  # Plotting
+  plotting:
+    smoothing_window: 50
+    save_filename: 'training_curves_improved.png'
+    dpi: 300
+    recent_rewards_window: 500
+    improvement_window: 100
+
+# Evaluation Configuration
+evaluation:
+  num_episodes: 200
+
+# Quick Demo Configuration
+demo:
+  num_episodes: 5
+  dataset_size: 100
